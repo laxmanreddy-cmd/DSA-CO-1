@@ -1,0 +1,108 @@
+import java.util.ArrayList;
+import java.util.Collections;
+
+class BPlusNode {
+    boolean isLeaf;
+    ArrayList<Integer> keys;
+    ArrayList<BPlusNode> children;
+    BPlusNode next;
+
+    BPlusNode(boolean isLeaf) {
+        this.isLeaf = isLeaf;
+        keys = new ArrayList<>();
+        children = new ArrayList<>();
+        next = null;
+    }
+}
+
+public class CO1_BPlusTree {
+
+    private final int M = 3;
+    private final int maxKeys = M - 1;
+    private BPlusNode root = new BPlusNode(true);
+
+    public void insert(int key) {
+        BPlusNode r = root;
+
+        if (r.keys.size() == maxKeys) {
+            BPlusNode newRoot = new BPlusNode(false);
+            newRoot.children.add(r);
+            root = newRoot;
+
+            splitChild(newRoot, 0, r);
+            insertNonFull(newRoot, key);
+        } else {
+            insertNonFull(r, key);
+        }
+    }
+
+    private void insertNonFull(BPlusNode node, int key) {
+        if (node.isLeaf) {
+            int pos = Collections.binarySearch(node.keys, key);
+
+            if (pos < 0)
+                pos = -(pos + 1);
+
+            node.keys.add(pos, key);
+        } else {
+            int i = node.keys.size() - 1;
+
+            while (i >= 0 && key < node.keys.get(i))
+                i--;
+
+            i++;
+
+            BPlusNode child = node.children.get(i);
+
+            if (child.keys.size() == maxKeys) {
+                splitChild(node, i, child);
+
+                if (key > node.keys.get(i))
+                    i++;
+            }
+
+            insertNonFull(node.children.get(i), key);
+        }
+    }
+
+    private void splitChild(BPlusNode parent, int index, BPlusNode child) {
+
+        BPlusNode newNode = new BPlusNode(child.isLeaf);
+
+        int mid = child.keys.size() / 2;
+        int pushUp = child.keys.get(mid);
+
+        parent.keys.add(index, pushUp);
+
+        newNode.keys.addAll(child.keys.subList(mid, child.keys.size()));
+        child.keys.subList(mid, child.keys.size()).clear();
+
+        parent.children.add(index + 1, newNode);
+
+        newNode.next = child.next;
+        child.next = newNode;
+    }
+
+    public void printTree(BPlusNode node, int level) {
+
+        System.out.println("Level " + level + " : " + node.keys);
+
+        if (!node.isLeaf) {
+            for (BPlusNode child : node.children) {
+                printTree(child, level + 1);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+
+        CO1_BPlusTree tree = new CO1_BPlusTree();
+
+        int[] values = {10, 20, 30, 40, 50};
+
+        for (int x : values)
+            tree.insert(x);
+
+        tree.printTree(tree.root, 0);
+    }
+}
